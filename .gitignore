@@ -5,6 +5,9 @@ __pycache__/
 venv/
 env/
 
+# 练习产物（学习者自己生成，不预置、不提交）
+stage1_python/practice_by_city.png
+
 # 工具
 .pytest_cache/
 .ipynb_checkpoints/
