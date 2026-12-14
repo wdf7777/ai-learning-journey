@@ -19,46 +19,14 @@ from sklearn.tree import DecisionTreeClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
 
-# 把 sklearn 自带的英文名称翻译成中文
-FEATURE_NAMES_CN = ["花萼长度(cm)", "花萼宽度(cm)", "花瓣长度(cm)", "花瓣宽度(cm)"]
-TARGET_NAMES_CN = ["山鸢尾", "变色鸢尾", "弗吉尼亚鸢尾"]
-
-
-def pad(s, width):
-    """按终端显示宽度补空格：中文占 2 列，英文占 1 列。"""
-    s = str(s)
-    used = sum(2 if ord(ch) > 127 else 1 for ch in s)
-    return s + " " * max(0, width - used)
-
-
-def print_cn_report(y_true, y_pred, names):
-    """把分类报告的表头也改成中文（sklearn 默认是英文）。"""
-    r = classification_report(
-        y_true, y_pred, target_names=names, output_dict=True, zero_division=0
-    )
-    print(pad("类别", 12) + pad("精确率", 10) + pad("召回率", 10) + pad("F1值", 10) + "样本数")
-    for name in names:
-        d = r[name]
-        print(pad(name, 12) + pad(f"{d['precision']:.3f}", 10)
-              + pad(f"{d['recall']:.3f}", 10) + pad(f"{d['f1-score']:.3f}", 10)
-              + str(int(d["support"])))
-    for label, key in [("准确率", "accuracy"), ("宏平均", "macro avg"), ("加权平均", "weighted avg")]:
-        if key == "accuracy":
-            print(pad(label, 12) + pad("", 10) + pad("", 10) + pad(f"{r[key]:.3f}", 10) + str(len(y_true)))
-        else:
-            d = r[key]
-            print(pad(label, 12) + pad(f"{d['precision']:.3f}", 10)
-                  + pad(f"{d['recall']:.3f}", 10) + pad(f"{d['f1-score']:.3f}", 10)
-                  + str(int(d["support"])))
-
 
 def main():
     # ---- 1. 加载数据 ----
     iris = load_iris()
     X, y = iris.data, iris.target
     print("数据形状：", X.shape, "（150 个样本，每个 4 个特征）")
-    print("特征名：", FEATURE_NAMES_CN)
-    print("类别名：", TARGET_NAMES_CN)
+    print("特征名：", iris.feature_names)
+    print("类别名：", iris.target_names)
 
     # ---- 2. 划分训练集与测试集 ----
     # 测试集不参与训练，只用于最后评估，模拟"没见过的新数据"
@@ -75,15 +43,15 @@ def main():
     # ---- 4. 评估指标 ----
     y_pred = clf.predict(X_test)
     print(f"\n测试集准确率：{accuracy_score(y_test, y_pred):.3f}")
-    print("\n混淆矩阵（行=真实，列=预测，顺序同上）：")
+    print("\n混淆矩阵（行=真实，列=预测）：")
     print(confusion_matrix(y_test, y_pred))
     print("\n分类报告：")
-    print_cn_report(y_test, y_pred, TARGET_NAMES_CN)
+    print(classification_report(y_test, y_pred, target_names=iris.target_names))
 
     # ---- 5. 交叉验证 ----
     # 只做一次训练/划分结果可能不稳定，交叉验证把数据切成多份轮着当测试集
     scores = cross_val_score(DecisionTreeClassifier(random_state=42), X, y, cv=5)
-    print(f"\n5 折交叉验证准确率：{scores.round(3)}，均值 {scores.mean():.3f}")
+    print(f"5 折交叉验证准确率：{scores.round(3)}，均值 {scores.mean():.3f}")
 
     # ---- 6. 过拟合演示 ----
     # 限制树的最大深度=1（欠拟合）与不限制（可能过拟合）对比训练/测试表现
@@ -93,7 +61,7 @@ def main():
         model.fit(X_train, y_train)
         train_acc = accuracy_score(y_train, model.predict(X_train))
         test_acc = accuracy_score(y_test, model.predict(X_test))
-        print(f"最大深度={str(depth):>4}  训练准确率={train_acc:.3f}  测试准确率={test_acc:.3f}")
+        print(f"max_depth={str(depth):>4}  训练准确率={train_acc:.3f}  测试准确率={test_acc:.3f}")
 
     # ---- 7. 用管道（Pipeline）规范流程 ----
     # 逻辑回归对特征尺度敏感，先标准化再训练；Pipeline 保证每一步可复用
